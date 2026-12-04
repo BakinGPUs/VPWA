@@ -5,6 +5,7 @@ import ChannelMember from '#models/channel_member'
 import Message from '#models/message'
 import MessageTransformer from '#transformers/message_transformer'
 import { newMessage, typing } from '#services/notify'
+import { sendMessageValidator, typingMessageValidator } from '#validators/message'
 
 export default class MessagesController {
   //spravy kanala po strankach, najnovsie su na 1. strane (kvoli infinite scrollu)
@@ -45,14 +46,7 @@ export default class MessagesController {
       return response.forbidden({ message: 'Nie ste členom tohto kanála.' })
     }
 
-    const text = (request.input('text') || '').toString().trim()
-    if (!text) {
-      return response.badRequest({ message: 'Správa je prázdna.' })
-    }
-    if (text.length > 2000) {
-      return response.badRequest({ message: 'Správa je príliš dlhá (max 2000 znakov).' })
-    }
-
+    const { text } = await request.validateUsing(sendMessageValidator)
     const message = await Message.create({ channelId: channel.id, userId: user.id, text: text })
 
     //kvoli zaniku kanala po 30 dnoch
@@ -76,7 +70,8 @@ export default class MessagesController {
       return response.forbidden({ message: 'Nie ste členom tohto kanála.' })
     }
 
-    const text = (request.input('text') || '').toString().substring(0, 2000)
+    const payload = await request.validateUsing(typingMessageValidator)
+    const text = payload.text || ''
     await typing(member.channelId, user.id, user.nick, text)
     return { ok: true }
   }

@@ -5,6 +5,7 @@ import ChannelMember from '#models/channel_member'
 import User from '#models/user'
 import KickVote from '#models/kick_vote'
 import { channelsChanged, channelUserIds } from '#services/notify'
+import { channelMemberNickValidator, joinChannelValidator } from '#validators/channel'
 
 //najde moje clenstvo v kanali
 function findMember(channelId: number, userId: number) {
@@ -94,12 +95,9 @@ export default class ChannelsController {
   //pridanie do kanala alebo vytvorenie noveho (/join nazov [private])
   async join({ auth, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const name = (request.input('name') || '').toString().trim().toLowerCase()
-    const isPrivate = request.input('private') === true
-
-    if (!/^[a-z0-9_-]{1,50}$/.test(name)) {
-      return response.badRequest({ message: 'Názov kanála môže obsahovať iba písmená, čísla, - a _.' })
-    }
+    const payload = await request.validateUsing(joinChannelValidator)
+    const name = payload.name
+    const isPrivate = payload.private === true
 
     //stare kanaly zmazeme, aby sa dalo pouzit ich meno
     await Channel.deleteExpired()
@@ -119,7 +117,7 @@ export default class ChannelsController {
     }
 
     //cez tlacidlo novy kanal sa nechceme pridat do existujuceho
-    if (request.input('create') === true) {
+    if (payload.create === true) {
       return response.badRequest({ message: 'Kanál s týmto názvom už existuje.' })
     }
 
@@ -195,7 +193,7 @@ export default class ChannelsController {
       return response.forbidden({ message: 'Do súkromného kanála môže pozývať iba správca.' })
     }
 
-    const nick = (request.input('nick') || '').toString().trim().replace(/^@/, '')
+    const { nick } = await request.validateUsing(channelMemberNickValidator)
     const target = await User.findBy('nick', nick)
     if (!target) {
       return response.badRequest({ message: `Používateľ ${nick} neexistuje.` })
@@ -234,7 +232,7 @@ export default class ChannelsController {
       return response.forbidden({ message: 'Príkaz /revoke môže použiť iba správca v súkromnom kanáli.' })
     }
 
-    const nick = (request.input('nick') || '').toString().trim().replace(/^@/, '')
+    const { nick } = await request.validateUsing(channelMemberNickValidator)
     const target = await User.findBy('nick', nick)
     if (!target) {
       return response.badRequest({ message: `Používateľ ${nick} neexistuje.` })
@@ -267,7 +265,7 @@ export default class ChannelsController {
       return response.forbidden({ message: 'Nie ste členom tohto kanála.' })
     }
 
-    const nick = (request.input('nick') || '').toString().trim().replace(/^@/, '')
+    const { nick } = await request.validateUsing(channelMemberNickValidator)
     const target = await User.findBy('nick', nick)
     if (!target) {
       return response.badRequest({ message: `Používateľ ${nick} neexistuje.` })
