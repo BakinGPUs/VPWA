@@ -97,13 +97,15 @@ export function channelTyping (channelId) {
 }
 
 export function isMentioned (message) {
-  return message.text.includes('@' + store.me.nick)
+  if (!store.me || !store.me.nick || !message.text) return false
+  const escaped = store.me.nick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp('(^|\\s)@' + escaped + '(?=$|\\s|[.,!?;:])', 'i').test(message.text)
 }
 
 //login, register, stav, spravy
 
 //user zo servera, ak ho mame aj v mock datach tak sa spoja
-function setMe (user, token) {
+function setMe (user, token, isRestore = false) {
   setToken(token)
   var existing = getUser(user.id)
   if (existing) {
@@ -113,13 +115,26 @@ function setMe (user, token) {
     store.users.push(user)
     store.me = user
   }
-  store.me.status = 'online'
+
+  var savedOffline = isRestore ? Number(sessionStorage.getItem('offlineSince') || 0) : 0
   store.onlyMe = !!user.notifyOnlyMentions
-  store.offlineSince = 0
   store.currentChannel = null
   connectSocket(token, store.me.id)
-  //po prihlaseni som online
-  api('PUT', '/account/status', { status: 'online' }).catch(() => {})
+
+  //ak si user rucne nastavil offline alebo dnd, po refreshi mu stav neprepiseme
+  if (isRestore && savedOffline && user.status === 'offline') {
+    store.me.status = 'offline'
+    store.offlineSince = savedOffline
+  } else if (user.status === 'dnd') {
+    store.me.status = 'dnd'
+    store.offlineSince = 0
+    sessionStorage.removeItem('offlineSince')
+  } else {
+    store.me.status = 'online'
+    store.offlineSince = 0
+    sessionStorage.removeItem('offlineSince')
+    api('PUT', '/account/status', { status: 'online' }).catch(() => {})
+  }
 }
 
 export async function login (email, password) {
@@ -159,7 +174,7 @@ export async function restoreSession () {
   if (!token) return
   try {
     var result = await api('GET', '/account/profile')
-    setMe(result.data, token)
+    setMe(result.data, token, true)
     await loadChannels()
   } catch (error) {
     setToken(null)
@@ -172,6 +187,7 @@ export async function logout () {
     await api('POST', '/account/logout')
   } catch (error) {
   }
+  sessionStorage.removeItem('offlineSince')
   disconnectSocket()
   setToken(null)
   store.me = null
@@ -304,9 +320,12 @@ export async function setStatus (status) {
 
   store.me.status = status
   if (status === 'offline') {
-    store.offlineSince = Date.now()
+    var since = Date.now()
+    store.offlineSince = since
+    sessionStorage.setItem('offlineSince', String(since))
   } else {
     store.offlineSince = 0
+    sessionStorage.removeItem('offlineSince')
   }
 
   //po prepnuti z offline sa kanaly a spravy nacitaju znova
@@ -532,11 +551,12 @@ export async function executeCommand (rawText) {
   }
 
   if (cmd === '/list') {
+    await loadMembers(channel.id)
     const list = channelMembers(channel.id)
     const formatted = list.map(m => {
       const u = getUser(m.user)
       const role = m.user === channel.admin ? ' [správca]' : (m.state === 'invited' ? ' [pozvaný]' : '')
-      return `@${u.nick}${role}`
+      return `@${u ? u.nick : m.user}${role}`
     }).join(', ')
     return { ok: true, message: `Členovia (#${channel.name}): ${formatted}` }
   }
