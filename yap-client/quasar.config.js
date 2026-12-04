@@ -2,7 +2,7 @@ const { configure } = require('quasar/wrappers')
 
 module.exports = configure(function () {
   return {
-    boot: [],
+    boot: ['auth', 'socket'],
     css: [],
     extras: ['material-icons'],
     build: {

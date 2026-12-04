@@ -1,5 +1,5 @@
 <template>
-  <q-layout v-if="store.me" view="hHh LpR fFf" class="yap-layout">
+  <q-layout v-if="me" view="hHh LpR fFf" class="yap-layout">
     <!--hlavicka-->
     <q-header bordered class="yap-header">
       <q-toolbar class="q-px-sm q-px-md-md header-toolbar">
@@ -13,7 +13,7 @@
             <q-icon :name="channel.type === 'private' ? 'lock' : 'tag'" size="18px" class="text-amber-5 q-mr-xs shrink-0" />
             <span class="ellipsis">{{ channel.name }}</span>
             <q-badge
-              v-if="channel.admin === store.me.id"
+              v-if="channel.admin === me.id"
               color="amber-8"
               text-color="dark"
               class="q-ml-xs shrink-0 gt-xs"
@@ -56,18 +56,18 @@
           flat
           dense
           no-caps
-          :color="statusColor(store.me.status)"
+          :color="statusColor(me.status)"
           class="q-mr-xs header-status-btn"
         >
           <template #label>
             <div class="row items-center no-wrap">
-              <q-icon name="circle" size="10px" class="q-mr-xs" :class="statusColorClass(store.me.status)" />
-              <span class="text-caption text-bold uppercase">{{ store.me.status }}</span>
+              <q-icon name="circle" size="10px" class="q-mr-xs" :class="statusColorClass(me.status)" />
+              <span class="text-caption text-bold uppercase">{{ me.status }}</span>
             </div>
           </template>
           <q-list class="bg-grey-9 text-white" style="min-width: 160px">
             <q-item-label header class="text-grey-4 text-caption q-pb-xs">
-              Prihlásený ako <strong class="text-amber-5">@{{ store.me.nick }}</strong>
+              Prihlásený ako <strong class="text-amber-5">@{{ me.nick }}</strong>
             </q-item-label>
             <q-separator dark class="q-mb-xs" />
             <q-item clickable v-close-popup @click="changeStatus('online')">
@@ -91,7 +91,7 @@
           </q-list>
         </q-btn-dropdown>
 
-        <span class="text-grey-4 q-mr-sm text-caption gt-sm">@{{ store.me.nick }}</span>
+        <span class="text-grey-4 q-mr-sm text-caption gt-sm">@{{ me.nick }}</span>
         <q-btn flat round dense icon="logout" @click="onLogout">
           <q-tooltip>Odhlásiť sa</q-tooltip>
         </q-btn>
@@ -123,11 +123,11 @@
             v-for="item in channels"
             :key="item.id"
             clickable
-            :active="item.id === store.currentChannel"
+            :active="item.id === currentChannel"
             active-class="channel-active"
             :class="{ 'channel-invited': isInvited(item.id) }"
             class="channel-item rounded-borders"
-            @click="store.currentChannel = item.id"
+            @click="currentChannel = item.id"
           >
             <q-item-section avatar class="channel-icon">
               <q-icon :name="item.type === 'private' ? 'lock' : 'tag'" size="18px" />
@@ -152,7 +152,7 @@
         <div class="q-pa-sm notification-settings">
           <div class="text-caption text-amber-5 text-bold q-mb-xs">Nastavenia notifikácií</div>
           <q-toggle
-            :model-value="store.onlyMe"
+            :model-value="onlyMe"
             @update:model-value="changeOnlyMe"
             dense
             color="amber-7"
@@ -201,7 +201,7 @@
               <q-tooltip>Zrušiť členstvo (/cancel)</q-tooltip>
             </q-btn>
             <q-btn
-              v-if="channel.admin === store.me.id"
+              v-if="channel.admin === me.id"
               size="sm"
               flat
               no-caps
@@ -268,7 +268,7 @@
     <q-page-container>
       <q-page :style-fn="pageHeight" class="column">
         <!--offline banner-->
-        <q-banner v-if="store.me.status === 'offline'" dense class="bg-grey-9 text-grey-4 text-caption text-center">
+        <q-banner v-if="me.status === 'offline'" dense class="bg-grey-9 text-grey-4 text-caption text-center">
           <q-icon name="cloud_off" size="16px" class="q-mr-xs text-grey-5" />
           Ste v stave <strong>Offline</strong>. Nové správy sa nezobrazujú. Po prepnutí do Online sa kanály automaticky aktualizujú.
         </q-banner>
@@ -305,7 +305,7 @@
               class="message"
               :class="{ 'message-mention': isMentioned(message) }"
             >
-              <span class="message-nick" :class="{ 'text-amber-5': message.user === store.me.id }">
+              <span class="message-nick" :class="{ 'text-amber-5': message.user === me.id }">
                 {{ getUser(message.user)?.nick }}
               </span>
               <span class="message-time">{{ formatTime(message.time) }}</span>
@@ -422,19 +422,15 @@
 </template>
 
 <script>
-import {
-  store, getUser, myChannels, isInvited, isMentioned, channelMessages, channelMembers,
-  channelTyping, sendMessage, acceptInvite, declineInvite, leaveChannel, deleteChannel,
-  createChannel, executeCommand, setStatus, triggerIncomingMessage, logout, loadMessages, loadMembers,
-  sendTyping, stopTyping, saveOnlyMe
-} from 'src/store'
+import { mapActions, mapState, mapWritableState } from 'pinia'
+import { useAuthStore } from 'src/stores/auth'
+import { useChannelsStore } from 'src/stores/channels'
 
 const PAGE_SIZE = 20
 
 export default {
   data () {
     return {
-      store,
       leftDrawerOpen: false,
       rightDrawerOpen: false,
       text: '',
@@ -451,14 +447,17 @@ export default {
     }
   },
   computed: {
-    channels () {
-      return myChannels()
-    },
-    channel () {
-      return this.channels.find(channel => channel.id === store.currentChannel)
-    },
+    ...mapState(useAuthStore, ['me', 'onlyMe']),
+    ...mapState(useChannelsStore, {
+      channels: 'myChannels',
+      channel: 'activeChannel',
+      typingList: 'typing',
+      refresh: 'refresh',
+      lastIncoming: 'lastIncoming'
+    }),
+    ...mapWritableState(useChannelsStore, ['currentChannel']),
     messages () {
-      return channelMessages(store.currentChannel)
+      return this.channelMessages(this.currentChannel)
     },
     visibleMessages () {
       return this.messages.slice(-this.count)
@@ -469,19 +468,19 @@ export default {
       return last ? last.id : null
     },
     currentMembers () {
-      return store.currentChannel ? channelMembers(store.currentChannel) : []
+      return this.currentChannel ? this.channelMembers(this.currentChannel) : []
     },
     currentTypers () {
-      return store.currentChannel ? channelTyping(store.currentChannel) : []
+      return this.currentChannel ? this.channelTyping(this.currentChannel) : []
     },
     activePreviewUser () {
-      return this.activePreviewTyper ? getUser(this.activePreviewTyper.user) : null
+      return this.activePreviewTyper ? this.getUser(this.activePreviewTyper.user) : null
     },
     //rozpisany text, meni sa naziv cez websocket
     previewText () {
       const typer = this.activePreviewTyper
       if (!typer) return ''
-      const entry = store.typing.find(t => t.channel === typer.channel && t.user === typer.user)
+      const entry = this.typingList.find(t => t.channel === typer.channel && t.user === typer.user)
       return entry ? entry.text : '(správa bola odoslaná alebo zmazaná)'
     },
     membersCountText () {
@@ -489,15 +488,15 @@ export default {
     }
   },
   watch: {
-    'store.currentChannel': {
+    currentChannel: {
       immediate: true,
       handler (newChannel, oldChannel) {
-        stopTyping(oldChannel)
+        this.stopTyping(oldChannel)
         this.count = PAGE_SIZE
         this.page = 1
         this.hasMore = true
         this.fetchMessages()
-        if (store.currentChannel) loadMembers(store.currentChannel)
+        if (this.currentChannel) this.loadMembers(this.currentChannel)
       }
     },
     lastMessageId () {
@@ -505,35 +504,53 @@ export default {
     },
     //co pisem, vidia ostatni v kanali
     text (value) {
-      sendTyping(store.currentChannel, value)
+      this.sendTyping(this.currentChannel, value)
     },
     //po prepnuti z offline nacitame spravy znova
-    'store.refresh' () {
+    refresh () {
       this.count = PAGE_SIZE
       this.page = 1
       this.hasMore = true
       this.fetchMessages()
     },
     //sprava cez websocket, mozno treba ukazat notifikaciu
-    'store.lastIncoming' (message) {
+    lastIncoming (message) {
       if (message) this.handleMessageNotification(message)
     }
   },
   created () {
-    if (!store.currentChannel) {
-      const first = this.channels.find(channel => !isInvited(channel.id))
-      if (first) store.currentChannel = first.id
+    if (!this.currentChannel) {
+      const first = this.channels.find(channel => !this.isInvited(channel.id))
+      if (first) this.currentChannel = first.id
     }
     this.checkNotificationPermission()
   },
   methods: {
-    getUser,
-    isInvited,
-    isMentioned,
+    ...mapActions(useAuthStore, ['setStatus', 'saveOnlyMe', 'logout']),
+    ...mapActions(useChannelsStore, [
+      'getUser',
+      'isInvited',
+      'isMentioned',
+      'channelMessages',
+      'channelMembers',
+      'channelTyping',
+      'sendMessage',
+      'acceptInvite',
+      'declineInvite',
+      'leaveChannel',
+      'deleteChannel',
+      'createChannel',
+      'executeCommand',
+      'triggerIncomingMessage',
+      'loadMessages',
+      'loadMembers',
+      'sendTyping',
+      'stopTyping'
+    ]),
 
     //po prijati pozvanky sa nacitaju spravy
     async onAccept (channelId) {
-      const error = await acceptInvite(channelId)
+      const error = await this.acceptInvite(channelId)
       if (error) {
         this.$q.notify({ message: error, color: 'negative', icon: 'error' })
         return
@@ -544,7 +561,7 @@ export default {
     },
 
     async onDecline (channelId) {
-      const error = await declineInvite(channelId)
+      const error = await this.declineInvite(channelId)
       if (error) this.$q.notify({ message: error, color: 'negative', icon: 'error' })
     },
 
@@ -565,12 +582,12 @@ export default {
     },
 
     async changeOnlyMe (value) {
-      const error = await saveOnlyMe(value)
+      const error = await this.saveOnlyMe(value)
       if (error) this.$q.notify({ message: error, color: 'negative', icon: 'error' })
     },
 
     async changeStatus (newStatus) {
-      const error = await setStatus(newStatus)
+      const error = await this.setStatus(newStatus)
       if (error) {
         this.$q.notify({ message: error, color: 'negative', icon: 'error' })
         return
@@ -608,7 +625,7 @@ export default {
       })
 
       setTimeout(() => {
-        const msg = triggerIncomingMessage()
+        const msg = this.triggerIncomingMessage()
         this.handleMessageNotification(msg)
       }, 5000)
     },
@@ -618,19 +635,17 @@ export default {
       var supported = 'Notification' in window && Notification.permission === 'granted'
 
       //appka musi byt schovana a ja nesmiem byt dnd/offline
-      var canNotify = !this.$q.appVisible && store.me.status === 'online'
+      var canNotify = !this.$q.appVisible && this.me && this.me.status === 'online'
 
       //musim byt v kanali (nie len pozvany)
-      var inChannel = channel && !isInvited(channel.id)
+      var inChannel = channel && !this.isInvited(channel.id)
 
       //ked mam zapnute iba pre mna tak musim byt oznaceny
-
-      
-      var forMe = !store.onlyMe || isMentioned(msg)
+      var forMe = !this.onlyMe || this.isMentioned(msg)
 
       if (!supported || !canNotify || !inChannel || !forMe) return
 
-      var sender = getUser(msg.user)
+      var sender = this.getUser(msg.user)
       var name = sender ? sender.nick : 'Používateľ'
       var text = msg.text
       if (text.length > 50) text = text.substring(0, 47) + '...'
@@ -648,19 +663,19 @@ export default {
     },
 
     async fetchMessages () {
-      const channelId = store.currentChannel
+      const channelId = this.currentChannel
       if (!channelId) return
       this.loading = true
-      const result = await loadMessages(channelId, this.page)
+      const result = await this.loadMessages(channelId, this.page)
       this.loading = false
-      if (channelId !== store.currentChannel) return
+      if (channelId !== this.currentChannel) return
       this.hasMore = result.hasMore
       if (this.page === 1) this.scrollToBottom()
     },
 
     //infinite scroll, ked dojdu nacitane spravy tak sa stiahne dalsia strana
     async loadOlder (index, done) {
-      const channelId = store.currentChannel
+      const channelId = this.currentChannel
       if (this.loading) {
         setTimeout(() => done(), 300)
         return
@@ -669,7 +684,7 @@ export default {
         this.page++
         await this.fetchMessages()
       }
-      if (channelId !== store.currentChannel) return
+      if (channelId !== this.currentChannel) return
       this.count += PAGE_SIZE
       done(this.count >= this.messages.length && !this.hasMore)
     },
@@ -679,7 +694,7 @@ export default {
       if (!text) return
 
       if (text.startsWith('/')) {
-        const result = await executeCommand(text)
+        const result = await this.executeCommand(text)
         this.$q.notify({
           message: result.message,
           color: result.ok ? 'positive' : 'negative',
@@ -692,7 +707,7 @@ export default {
         return
       }
 
-      const error = await sendMessage(text)
+      const error = await this.sendMessage(text)
       if (error) {
         this.$q.notify({ message: error, color: 'negative', icon: 'error' })
         return
@@ -714,7 +729,7 @@ export default {
     },
 
     async handleCreateChannel () {
-      const err = await createChannel(this.newChannelName, this.newChannelIsPrivate)
+      const err = await this.createChannel(this.newChannelName, this.newChannelIsPrivate)
       if (err) {
         this.$q.notify({ message: err, color: 'negative', icon: 'error' })
         return
@@ -728,13 +743,13 @@ export default {
     confirmLeave () {
       this.$q.dialog({
         title: 'Opustiť kanál',
-        message: `Naozaj chcete opustiť kanál #${this.channel.name}?${this.channel.admin === store.me.id ? ' Keďže ste správca, kanál týmto zanikne.' : ''}`,
+        message: `Naozaj chcete opustiť kanál #${this.channel.name}?${this.channel.admin === this.me.id ? ' Keďže ste správca, kanál týmto zanikne.' : ''}`,
         cancel: { flat: true, label: 'Zrušiť', color: 'grey-4' },
         ok: { flat: true, label: 'Opustiť', color: 'negative' },
         dark: true
       }).onOk(async () => {
         try {
-          const message = await leaveChannel(this.channel.id)
+          const message = await this.leaveChannel(this.channel.id)
           this.$q.notify({ message: message, color: 'info' })
         } catch (error) {
           this.$q.notify({ message: error.message, color: 'negative', icon: 'error' })
@@ -751,7 +766,7 @@ export default {
         dark: true
       }).onOk(async () => {
         try {
-          const message = await deleteChannel(this.channel.id)
+          const message = await this.deleteChannel(this.channel.id)
           this.$q.notify({ message: message, color: 'info' })
         } catch (error) {
           this.$q.notify({ message: error.message, color: 'negative', icon: 'error' })
@@ -760,8 +775,8 @@ export default {
     },
 
     async onLogout () {
+      await this.logout()
       await this.$router.push('/login')
-      logout()
     }
   }
 }
