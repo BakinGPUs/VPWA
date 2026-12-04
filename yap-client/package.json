@@ -6,7 +6,9 @@
   "private": true,
   "scripts": {
     "dev": "quasar dev",
-    "build": "quasar build"
+    "dev:pwa": "quasar dev -m pwa",
+    "build": "quasar build",
+    "build:pwa": "quasar build -m pwa"
   },
   "dependencies": {
     "@quasar/extras": "^1.16.12",
@@ -17,7 +19,14 @@
   "devDependencies": {
     "@quasar/app-vite": "^1.10.2",
     "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.41"
+    "postcss": "^8.4.41",
+    "workbox-build": "7.0.x",
+    "workbox-cacheable-response": "7.0.x",
+    "workbox-core": "7.0.x",
+    "workbox-expiration": "7.0.x",
+    "workbox-precaching": "7.0.x",
+    "workbox-routing": "7.0.x",
+    "workbox-strategies": "7.0.x"
   },
   "engines": {
     "node": "^24 || ^22 || ^20 || ^18",
