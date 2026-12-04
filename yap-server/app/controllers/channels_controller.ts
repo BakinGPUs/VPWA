@@ -1,75 +1,38 @@
+import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { DateTime } from 'luxon'
-import Channel from '#models/channel'
-import ChannelMember from '#models/channel_member'
-import User from '#models/user'
-import KickVote from '#models/kick_vote'
+import ChannelRepository from '#repositories/channel_repository'
 import { channelsChanged, channelUserIds } from '#services/notify'
 import { channelMemberNickValidator, joinChannelValidator } from '#validators/channel'
 
-//najde moje clenstvo v kanali
-function findMember(channelId: number, userId: number) {
-  return ChannelMember.query().where('channelId', channelId).where('userId', userId).first()
-}
-
+@inject()
 export default class ChannelsController {
+  constructor(private channelRepository: ChannelRepository) {}
+
   //moje kanaly, pozvanky su hore
   async index({ auth }: HttpContext) {
     const user = auth.getUserOrFail()
-    await Channel.deleteExpired()
-
-    const members = await ChannelMember.query()
-      .where('userId', user.id)
-      .whereIn('state', ['joined', 'invited'])
-      .preload('channel')
-
-    const result = members.map((member) => ({
-      id: member.channel.id,
-      name: member.channel.name,
-      type: member.channel.type,
-      adminId: member.channel.adminId,
-      lastMessageAt: member.channel.lastMessageAt,
-      state: member.state,
-    }))
-
-    result.sort((a, b) => {
-      if (a.state !== b.state) return a.state === 'invited' ? -1 : 1
-      return b.lastMessageAt.toMillis() - a.lastMessageAt.toMillis()
-    })
-    return { data: result }
+    const data = await this.channelRepository.listUserChannels(user.id)
+    return { data }
   }
 
   //clenovia kanala, vidi ich iba clen
   async members({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await this.channelRepository.findByIdOrFail(params.id)
 
-    const me = await findMember(channel.id, user.id)
-    if (!me || me.state !== 'joined') {
+    const me = await this.channelRepository.findJoinedMember(channel.id, user.id)
+    if (!me) {
       return response.forbidden({ message: 'Nie ste členom tohto kanála.' })
     }
 
-    const members = await ChannelMember.query()
-      .where('channelId', channel.id)
-      .whereIn('state', ['joined', 'invited'])
-      .preload('user')
-
-    return {
-      data: members.map((member) => ({
-        userId: member.user.id,
-        nick: member.user.nick,
-        firstName: member.user.firstName,
-        lastName: member.user.lastName,
-        status: member.user.status,
-        state: member.state,
-      })),
-    }
+    const data = await this.channelRepository.listChannelMembers(channel.id)
+    return { data }
   }
 
   //prijatie pozvanky
   async accept({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const member = await findMember(params.id, user.id)
+    const member = await this.channelRepository.findMember(params.id, user.id)
     if (!member || member.state !== 'invited') {
       return response.badRequest({ message: 'Do tohto kanála nemáte pozvánku.' })
     }
@@ -82,7 +45,7 @@ export default class ChannelsController {
   //odmietnutie pozvanky
   async decline({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const member = await findMember(params.id, user.id)
+    const member = await this.channelRepository.findMember(params.id, user.id)
     if (!member || member.state !== 'invited') {
       return response.badRequest({ message: 'Do tohto kanála nemáte pozvánku.' })
     }
@@ -99,29 +62,19 @@ export default class ChannelsController {
     const name = payload.name
     const isPrivate = payload.private === true
 
-    //stare kanaly zmazeme, aby sa dalo pouzit ich meno
-    await Channel.deleteExpired()
+    await this.channelRepository.deleteExpired()
+    let channel = await this.channelRepository.findByName(name)
 
-    let channel = await Channel.findBy('name', name)
-
-    //kanal neexistuje, vytvori sa a ja som spravca
     if (!channel) {
-      channel = await Channel.create({
-        name: name,
-        type: isPrivate ? 'private' : 'public',
-        adminId: user.id,
-        lastMessageAt: DateTime.now(),
-      })
-      await ChannelMember.create({ channelId: channel.id, userId: user.id, state: 'joined' })
+      channel = await this.channelRepository.createWithAdmin(name, isPrivate, user.id)
       return { message: `Kanál #${name} (${channel.type}) bol vytvorený.`, channelId: channel.id }
     }
 
-    //cez tlacidlo novy kanal sa nechceme pridat do existujuceho
     if (payload.create === true) {
       return response.badRequest({ message: 'Kanál s týmto názvom už existuje.' })
     }
 
-    const member = await findMember(channel.id, user.id)
+    const member = await this.channelRepository.findMember(channel.id, user.id)
     if (member && member.state === 'banned') {
       return response.forbidden({ message: `V kanáli #${name} máte trvalý ban.` })
     }
@@ -138,8 +91,7 @@ export default class ChannelsController {
       return response.forbidden({ message: `Kanál #${name} je súkromný. Pridať vás môže iba správca.` })
     }
 
-    //public kanal, moze sa pridat hocikto
-    await ChannelMember.create({ channelId: channel.id, userId: user.id, state: 'joined' })
+    await this.channelRepository.addMember(channel.id, user.id, 'joined')
     channelsChanged(await channelUserIds(channel.id))
     return { message: `Pripojili ste sa do kanála #${name}.`, channelId: channel.id }
   }
@@ -147,9 +99,9 @@ export default class ChannelsController {
   //opustenie kanala (/cancel), ked odide spravca tak kanal zanika
   async leave({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
-    const member = await findMember(channel.id, user.id)
-    if (!member || member.state !== 'joined') {
+    const channel = await this.channelRepository.findByIdOrFail(params.id)
+    const member = await this.channelRepository.findJoinedMember(channel.id, user.id)
+    if (!member) {
       return response.badRequest({ message: 'Nie ste členom tohto kanála.' })
     }
 
@@ -168,7 +120,7 @@ export default class ChannelsController {
   //zrusenie kanala (/quit), iba spravca
   async destroy({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await this.channelRepository.findByIdOrFail(params.id)
     if (channel.adminId !== user.id) {
       return response.forbidden({ message: 'Iba správca môže zrušiť kanál.' })
     }
@@ -179,12 +131,11 @@ export default class ChannelsController {
   }
 
   //pozvanie do kanala (/invite nick)
-  //private moze iba spravca, public hocijaky clen
   async invite({ auth, params, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
-    const me = await findMember(channel.id, user.id)
-    if (!me || me.state !== 'joined') {
+    const channel = await this.channelRepository.findByIdOrFail(params.id)
+    const me = await this.channelRepository.findJoinedMember(channel.id, user.id)
+    if (!me) {
       return response.forbidden({ message: 'Nie ste členom tohto kanála.' })
     }
 
@@ -194,21 +145,17 @@ export default class ChannelsController {
     }
 
     const { nick } = await request.validateUsing(channelMemberNickValidator)
-    const target = await User.findBy('nick', nick)
+    const target = await this.channelRepository.findUserByNick(nick)
     if (!target) {
       return response.badRequest({ message: `Používateľ ${nick} neexistuje.` })
     }
 
-    const member = await findMember(channel.id, target.id)
-
-    //spravca moze zrusit ban
+    const member = await this.channelRepository.findMember(channel.id, target.id)
     if (member && member.state === 'banned') {
       if (!isAdmin) {
         return response.forbidden({ message: 'Používateľ má ban. Prístup mu môže obnoviť iba správca.' })
       }
-      member.state = 'invited'
-      await member.save()
-      await KickVote.query().where('channelId', channel.id).where('userId', target.id).delete()
+      await this.channelRepository.unbanAndInvite(member)
       channelsChanged(await channelUserIds(channel.id))
       return { message: `Ban zrušený. Používateľ @${target.nick} dostal novú pozvánku.` }
     }
@@ -219,7 +166,7 @@ export default class ChannelsController {
       return response.badRequest({ message: `Používateľ @${target.nick} už má pozvánku.` })
     }
 
-    await ChannelMember.create({ channelId: channel.id, userId: target.id, state: 'invited' })
+    await this.channelRepository.addMember(channel.id, target.id, 'invited')
     channelsChanged(await channelUserIds(channel.id))
     return { message: `Používateľ @${target.nick} bol pozvaný do kanála.` }
   }
@@ -227,13 +174,13 @@ export default class ChannelsController {
   //odobratie z private kanala (/revoke nick), iba spravca
   async revoke({ auth, params, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await this.channelRepository.findByIdOrFail(params.id)
     if (channel.type !== 'private' || channel.adminId !== user.id) {
       return response.forbidden({ message: 'Príkaz /revoke môže použiť iba správca v súkromnom kanáli.' })
     }
 
     const { nick } = await request.validateUsing(channelMemberNickValidator)
-    const target = await User.findBy('nick', nick)
+    const target = await this.channelRepository.findUserByNick(nick)
     if (!target) {
       return response.badRequest({ message: `Používateľ ${nick} neexistuje.` })
     }
@@ -241,7 +188,7 @@ export default class ChannelsController {
       return response.badRequest({ message: 'Nemôžete odobrať samého seba.' })
     }
 
-    const member = await findMember(channel.id, target.id)
+    const member = await this.channelRepository.findMember(channel.id, target.id)
     if (!member) {
       return response.badRequest({ message: `Používateľ @${target.nick} nie je v tomto kanáli.` })
     }
@@ -252,21 +199,20 @@ export default class ChannelsController {
   }
 
   //vyhodenie z public kanala (/kick nick)
-  //spravca da ban hned, inak 3 hlasy od clenov = ban
   async kick({ auth, params, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const channel = await Channel.findOrFail(params.id)
+    const channel = await this.channelRepository.findByIdOrFail(params.id)
     if (channel.type !== 'public') {
       return response.badRequest({ message: 'Príkaz /kick je dostupný iba vo verejných kanáloch.' })
     }
 
-    const me = await findMember(channel.id, user.id)
-    if (!me || me.state !== 'joined') {
+    const me = await this.channelRepository.findJoinedMember(channel.id, user.id)
+    if (!me) {
       return response.forbidden({ message: 'Nie ste členom tohto kanála.' })
     }
 
     const { nick } = await request.validateUsing(channelMemberNickValidator)
-    const target = await User.findBy('nick', nick)
+    const target = await this.channelRepository.findUserByNick(nick)
     if (!target) {
       return response.badRequest({ message: `Používateľ ${nick} neexistuje.` })
     }
@@ -277,38 +223,28 @@ export default class ChannelsController {
       return response.badRequest({ message: 'Správcu kanála nie je možné vyhodiť.' })
     }
 
-    const member = await findMember(channel.id, target.id)
-    if (!member || member.state !== 'joined') {
+    const member = await this.channelRepository.findJoinedMember(channel.id, target.id)
+    if (!member) {
       return response.badRequest({ message: `Používateľ @${target.nick} nie je členom kanála.` })
     }
 
-    //spravca da ban hned
     if (channel.adminId === user.id) {
-      member.state = 'banned'
-      await member.save()
+      await this.channelRepository.banMember(member)
       channelsChanged([target.id, ...(await channelUserIds(channel.id))])
       return { message: `Správca natrvalo zabanoval používateľa @${target.nick}.` }
     }
 
-    //kazdy moze hlasovat len raz
-    const myVote = await KickVote.query()
-      .where('channelId', channel.id)
-      .where('userId', target.id)
-      .where('voterId', user.id)
-      .first()
-    if (myVote) {
+    const voteResult = await this.channelRepository.addKickVote(channel.id, target.id, user.id)
+    if (voteResult.alreadyVoted) {
       return response.badRequest({ message: `Za vyhodenie @${target.nick} ste už hlasovali.` })
     }
 
-    await KickVote.create({ channelId: channel.id, userId: target.id, voterId: user.id })
-    const votes = await KickVote.query().where('channelId', channel.id).where('userId', target.id)
-
-    if (votes.length >= 3) {
-      member.state = 'banned'
-      await member.save()
+    if (voteResult.count >= 3) {
+      await this.channelRepository.banMember(member)
       channelsChanged([target.id, ...(await channelUserIds(channel.id))])
-      return { message: `Používateľ @${target.nick} dostal trvalý ban (${votes.length}/3 hlasov).` }
+      return { message: `Používateľ @${target.nick} dostal trvalý ban (${voteResult.count}/3 hlasov).` }
     }
-    return { message: `Hlas za vyhodenie @${target.nick} zaznamenaný (${votes.length}/3).` }
+
+    return { message: `Hlas za vyhodenie @${target.nick} zaznamenaný (${voteResult.count}/3).` }
   }
 }
