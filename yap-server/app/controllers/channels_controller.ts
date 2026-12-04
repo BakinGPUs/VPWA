@@ -85,7 +85,9 @@ export default class ChannelsController {
     if (!member || member.state !== 'invited') {
       return response.badRequest({ message: 'Do tohto kanála nemáte pozvánku.' })
     }
+    const channelId = member.channelId
     await member.delete()
+    channelsChanged(await channelUserIds(channelId))
     return { message: 'Pozvánka odmietnutá.' }
   }
 
