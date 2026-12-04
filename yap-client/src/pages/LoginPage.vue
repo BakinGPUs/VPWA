@@ -174,7 +174,8 @@
 </template>
 
 <script>
-import { login, register } from 'src/store'
+import { mapActions } from 'pinia'
+import { useAuthStore } from 'src/stores/auth'
 
 export default {
   data () {
@@ -188,13 +189,17 @@ export default {
     }
   },
   methods: {
+    ...mapActions(useAuthStore, {
+      loginAction: 'login',
+      registerAction: 'register'
+    }),
     async login () {
-      const error = await login(this.email, this.password)
+      const error = await this.loginAction(this.email, this.password)
       if (error) return this.$q.notify({ message: error, color: 'negative' })
       this.$router.push('/')
     },
     async register () {
-      const error = await register(this.firstName, this.lastName, this.nick, this.email, this.password)
+      const error = await this.registerAction(this.firstName, this.lastName, this.nick, this.email, this.password)
       if (error) return this.$q.notify({ message: error, color: 'negative' })
       this.$router.push('/')
     }

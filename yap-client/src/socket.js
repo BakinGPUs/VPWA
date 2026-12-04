@@ -1,5 +1,6 @@
 //websocket spojenie so serverom (nove spravy a zmeny kanalov naziv)
-const SOCKET_URL = 'ws://localhost:3333/socket'
+const BASE_URL = process.env.API_URL || 'http://localhost:3333'
+const SOCKET_URL = BASE_URL.replace(/^http/, 'ws') + '/socket'
 
 var ws = null
 var handlers = {}
