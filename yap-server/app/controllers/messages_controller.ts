@@ -3,8 +3,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import ChannelRepository from '#repositories/channel_repository'
 import MessageRepository from '#repositories/message_repository'
 import MessageTransformer from '#transformers/message_transformer'
-import { newMessage, typing } from '#services/notify'
-import { sendMessageValidator, typingMessageValidator } from '#validators/message'
+import { newMessage } from '#services/notify'
+import { sendMessageValidator } from '#validators/message'
 
 @inject()
 export default class MessagesController {
@@ -44,19 +44,5 @@ export default class MessagesController {
 
     await newMessage(message)
     return serialize(MessageTransformer.transform(message))
-  }
-
-  //kto prave pise, rozpisany text sa posle ostatnym (prazdny text = prestal pisat)
-  async typing({ auth, params, request, response }: HttpContext) {
-    const user = auth.getUserOrFail()
-    const member = await this.channelRepository.findJoinedMember(params.id, user.id)
-    if (!member) {
-      return response.forbidden({ message: 'Nie ste členom tohto kanála.' })
-    }
-
-    const payload = await request.validateUsing(typingMessageValidator)
-    const text = payload.text || ''
-    await typing(member.channelId, user.id, user.nick, text)
-    return { ok: true }
   }
 }
