@@ -23,20 +23,6 @@
           <span v-else class="text-grey-5 text-body2 ellipsis">YAP!</span>
         </q-toolbar-title>
 
-        <!--test notifikacie, sprava pride o 5s-->
-        <q-btn
-          flat
-          dense
-          no-caps
-          color="amber-5"
-          icon="notifications_active"
-          :label="$q.screen.gt.sm ? 'Test notifikácie (5s)' : ''"
-          class="q-mr-xs gt-xs"
-          @click="scheduleTestMessage"
-        >
-          <q-tooltip>Pošle správu o 5 sekúnd (prepnite na inú kartu na otestovanie notifikácie)</q-tooltip>
-        </q-btn>
-
         <!--clenovia-->
         <q-btn
           v-if="channel && !isInvited(channel.id)"
@@ -168,18 +154,6 @@
               class="full-width"
               no-caps
               @click="requestNotificationPermission"
-            />
-          </div>
-          <div class="lt-sm q-mt-xs">
-            <q-btn
-              size="xs"
-              flat
-              color="amber-4"
-              icon="notifications"
-              label="Test notifikácie (5s)"
-              class="full-width"
-              no-caps
-              @click="scheduleTestMessage"
             />
           </div>
         </div>
@@ -541,7 +515,6 @@ export default {
       'deleteChannel',
       'createChannel',
       'executeCommand',
-      'triggerIncomingMessage',
       'loadMessages',
       'loadMembers',
       'sendTyping',
@@ -613,21 +586,6 @@ export default {
           this.$q.notify({ message: 'Notifikácie boli povolené', color: 'positive' })
         }
       }
-    },
-
-    //test sprava o 5s
-    scheduleTestMessage () {
-      this.$q.notify({
-        message: 'Testovacia správa príde o 5 sekúnd. Prepnite na inú kartu alebo minimalizujte prehliadač!',
-        color: 'amber-8',
-        icon: 'timer',
-        timeout: 4500
-      })
-
-      setTimeout(() => {
-        const msg = this.triggerIncomingMessage()
-        this.handleMessageNotification(msg)
-      }, 5000)
     },
 
     handleMessageNotification (msg) {

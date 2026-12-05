@@ -3,12 +3,6 @@ import { api } from 'src/api'
 import { sendEvent } from 'src/socket'
 import { useAuthStore } from 'src/stores/auth'
 
-let lastMockId = 1000
-function newMockId () {
-  lastMockId++
-  return lastMockId
-}
-
 let typingTimer = null
 let typingSentAt = 0
 let typingPending = null
@@ -31,12 +25,6 @@ export const useChannelsStore = defineStore('channels', {
     members: [],
     messages: [],
     typing: [],
-    incoming: [
-      { channel: 1, user: 2, text: '@jozko máš hotový ten príkazový riadok?' },
-      { channel: 2, user: 3, text: 'zajtra konzultácia o 10:00' },
-      { channel: 1, user: 4, text: 'kto ide na obed?' },
-      { channel: 1, user: 6, text: 'vyskúšajte notifikácie' }
-    ],
     currentChannel: null,
     lastIncoming: null,
     refresh: 0
@@ -358,24 +346,6 @@ export const useChannelsStore = defineStore('channels', {
       if (this.currentChannel === channelId) this.currentChannel = null
       await this.loadChannels()
       return result.message
-    },
-
-    triggerIncomingMessage () {
-      const auth = useAuthStore()
-      let next = this.incoming.shift()
-      if (!next) {
-        const channelId = this.currentChannel || 1
-        next = { channel: channelId, user: 2, text: '@' + auth.me.nick + ' nová správa na otestovanie notifikácií!' }
-      }
-
-      const now = Date.now()
-      const msg = { id: newMockId(), channel: next.channel, user: next.user, time: now, text: next.text }
-      this.messages.push(msg)
-
-      const channel = this.getChannel(next.channel)
-      if (channel) channel.lastMessage = now
-
-      return msg
     },
 
     async executeCommand (rawText) {

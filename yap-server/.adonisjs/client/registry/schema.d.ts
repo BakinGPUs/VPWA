@@ -86,19 +86,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'messages.typing': {
-    methods: ["POST"]
-    pattern: '/api/v1/channels/:id/typing'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/message').typingMessageValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/message').typingMessageValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>> | { status: 422; response: { errors: SimpleError[] } }
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
   'channels.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/v1/channels'
