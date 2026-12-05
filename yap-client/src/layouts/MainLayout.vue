@@ -193,50 +193,7 @@
     </q-drawer>
 
     <!--pravy panel - clenovia (/list)-->
-    <q-drawer v-model="rightDrawerOpen" side="right" bordered :width="240" class="yap-drawer">
-      <div class="row items-center justify-between q-pa-sm">
-        <div class="drawer-title">Členovia kanála</div>
-        <q-btn flat round dense icon="close" size="sm" @click="rightDrawerOpen = false" />
-      </div>
-
-      <q-list dense class="q-px-xs">
-        <q-item v-for="member in currentMembers" :key="member.user" class="rounded-borders q-my-xs">
-          <q-item-section avatar style="min-width: 32px">
-            <q-icon
-              name="circle"
-              size="10px"
-              :class="statusColorClass(getUser(member.user)?.status)"
-            />
-          </q-item-section>
-          <q-item-section>
-            <q-item-label class="text-body2">
-              {{ getUser(member.user)?.nick }}
-            </q-item-label>
-            <q-item-label caption class="text-grey-5">
-              {{ getUser(member.user)?.firstName }} {{ getUser(member.user)?.lastName }}
-            </q-item-label>
-          </q-item-section>
-          <q-item-section side>
-            <q-badge
-              v-if="channel && member.user === channel.admin"
-              color="amber-8"
-              text-color="dark"
-              label="správca"
-              class="text-bold"
-            />
-            <q-badge
-              v-else-if="member.state === 'invited'"
-              color="grey-7"
-              label="pozvaný"
-            />
-          </q-item-section>
-        </q-item>
-      </q-list>
-
-      <div class="q-pa-sm text-caption text-grey-6 text-center">
-        Tip: Príkazom <code>/invite nick</code> pozvete používateľa do tohto kanála.
-      </div>
-    </q-drawer>
+    <members-drawer v-model="rightDrawerOpen" />
 
     <!--obsah kanala je v pages/ChannelPage.vue-->
     <q-page-container>
@@ -352,8 +309,10 @@
 import { mapActions, mapState, mapWritableState } from 'pinia'
 import { useAuthStore } from 'src/stores/auth'
 import { useChannelsStore } from 'src/stores/channels'
+import MembersDrawer from 'components/MembersDrawer.vue'
 
 export default {
+  components: { MembersDrawer },
   data () {
     return {
       leftDrawerOpen: false,
