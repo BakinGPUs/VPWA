@@ -7,6 +7,7 @@ var handlers = {}
 var reconnectTimer = null
 var requestId = 0
 var reconnecting = false
+var myChannel = null
 
 //co sa ma stat ked pride event zo servera
 export function onEvent (event, handler) {
@@ -20,8 +21,9 @@ export function connectSocket (token, userId) {
 
   current.onopen = () => {
     //prihlasime sa na svoj kanal users/:id
+    myChannel = 'users/' + userId
     requestId++
-    current.send(JSON.stringify({ type: 'subscribe', channel: 'users/' + userId, id: String(requestId) }))
+    current.send(JSON.stringify({ type: 'subscribe', channel: myChannel, id: String(requestId) }))
     //po znovupripojeni si dotiahneme co sme zmeskali
     if (reconnecting) {
       reconnecting = false
@@ -42,6 +44,13 @@ export function connectSocket (token, userId) {
     reconnecting = true
     reconnectTimer = setTimeout(() => connectSocket(token, userId), 3000)
   }
+}
+
+//poslanie eventu na server cez nas kanal (napr. typing)
+export function sendEvent (event, data) {
+  if (!ws || ws.readyState !== WebSocket.OPEN || !myChannel) return
+  requestId++
+  ws.send(JSON.stringify({ type: 'message', channel: myChannel, event: event, data: data, id: String(requestId) }))
 }
 
 export function disconnectSocket () {

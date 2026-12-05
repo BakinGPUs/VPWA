@@ -1,5 +1,6 @@
 import { defineStore, acceptHMRUpdate } from 'pinia'
 import { api } from 'src/api'
+import { sendEvent } from 'src/socket'
 import { useAuthStore } from 'src/stores/auth'
 
 let lastMockId = 1000
@@ -20,7 +21,7 @@ function flushTyping () {
   typingPending = null
   typingSentAt = Date.now()
   typingLast = item
-  api('POST', '/channels/' + item.channel + '/typing', { text: item.text }).catch(() => {})
+  sendEvent('typing', { channelId: item.channel, text: item.text })
 }
 
 export const useChannelsStore = defineStore('channels', {
@@ -200,7 +201,7 @@ export const useChannelsStore = defineStore('channels', {
       typingTimer = null
       typingPending = null
       typingLast = { channel: channelId, text: '' }
-      api('POST', '/channels/' + channelId + '/typing', { text: '' }).catch(() => {})
+      sendEvent('typing', { channelId: channelId, text: '' })
     },
 
     async loadMessages (channelId, page) {

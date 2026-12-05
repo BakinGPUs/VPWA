@@ -77,26 +77,26 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/channels/:id/messages'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/message').sendMessageValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/message').sendMessageValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'messages.typing': {
     methods: ["POST"]
     pattern: '/api/v1/channels/:id/typing'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/message').typingMessageValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/message').typingMessageValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/messages_controller').default['typing']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'channels.index': {
@@ -155,13 +155,13 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/channels/join'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/channel').joinChannelValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/channel').joinChannelValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['join']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['join']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['join']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['join']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['join']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'channels.leave': {
@@ -194,65 +194,65 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/api/v1/channels/:id/invite'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/channel').channelMemberNickValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/channel').channelMemberNickValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['invite']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['invite']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['invite']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['invite']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['invite']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'channels.revoke': {
     methods: ["POST"]
     pattern: '/api/v1/channels/:id/revoke'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/channel').channelMemberNickValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/channel').channelMemberNickValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['revoke']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['revoke']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['revoke']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['revoke']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['revoke']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'channels.kick': {
     methods: ["POST"]
     pattern: '/api/v1/channels/:id/kick'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/channel').channelMemberNickValidator)>>
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/channel').channelMemberNickValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['kick']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['kick']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['kick']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['kick']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/channels_controller').default['kick']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'settings.status': {
     methods: ["PUT"]
     pattern: '/api/v1/account/status'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/settings').updateStatusValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/settings').updateStatusValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['status']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['status']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['status']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['status']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['status']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'settings.notifications': {
     methods: ["PUT"]
     pattern: '/api/v1/account/notifications'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/settings').updateNotificationsValidator)>>
       paramsTuple: []
       params: {}
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/settings').updateNotificationsValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
 }
