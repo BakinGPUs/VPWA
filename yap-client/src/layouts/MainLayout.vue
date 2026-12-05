@@ -239,37 +239,7 @@
     <create-channel-dialog v-model="showCreateDialog" />
 
     <!--nahlad rozpisanej spravy-->
-    <q-dialog v-model="showTypingDialog">
-      <q-card class="bg-grey-9 text-white" style="min-width: 340px; max-width: 480px; border-radius: 16px; border: 1px solid rgba(251, 191, 36, 0.3)">
-        <q-card-section class="row items-center justify-between">
-          <div>
-            <div class="text-subtitle1 text-bold text-amber-5 row items-center">
-              <q-spinner-dots size="16px" class="q-mr-xs" />
-              Živý náhľad rozpísanej správy
-            </div>
-            <div class="text-caption text-grey-4">
-              Od: @{{ activePreviewUser?.nick }} ({{ activePreviewUser?.firstName }} {{ activePreviewUser?.lastName }})
-            </div>
-          </div>
-          <q-btn flat round dense icon="close" v-close-popup />
-        </q-card-section>
-
-        <q-card-section class="q-pt-none">
-          <div class="live-preview-box q-pa-md rounded-borders">
-            <span class="preview-text">{{ previewText }}</span>
-            <span class="blinking-cursor">|</span>
-          </div>
-          <div class="text-caption text-grey-5 q-mt-sm row items-center">
-            <q-icon name="visibility" size="14px" class="q-mr-xs text-amber-5" />
-            Text sa aktualizuje v reálnom čase ešte pred odoslaním.
-          </div>
-        </q-card-section>
-
-        <q-card-actions align="right" class="q-pa-sm">
-          <q-btn flat label="Zavrieť" color="amber-5" no-caps v-close-popup />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
+    <typing-preview-dialog v-model="showTypingDialog" :typer="activePreviewTyper" />
   </q-layout>
 </template>
 
@@ -279,9 +249,10 @@ import { useAuthStore } from 'src/stores/auth'
 import { useChannelsStore } from 'src/stores/channels'
 import MembersDrawer from 'components/MembersDrawer.vue'
 import CreateChannelDialog from 'components/CreateChannelDialog.vue'
+import TypingPreviewDialog from 'components/TypingPreviewDialog.vue'
 
 export default {
-  components: { MembersDrawer, CreateChannelDialog },
+  components: { MembersDrawer, CreateChannelDialog, TypingPreviewDialog },
   data () {
     return {
       leftDrawerOpen: false,
@@ -298,7 +269,6 @@ export default {
     ...mapState(useChannelsStore, {
       channels: 'myChannels',
       channel: 'activeChannel',
-      typingList: 'typing',
       lastIncoming: 'lastIncoming'
     }),
     ...mapWritableState(useChannelsStore, ['currentChannel']),
@@ -307,16 +277,6 @@ export default {
     },
     currentTypers () {
       return this.currentChannel ? this.channelTyping(this.currentChannel) : []
-    },
-    activePreviewUser () {
-      return this.activePreviewTyper ? this.getUser(this.activePreviewTyper.user) : null
-    },
-    //rozpisany text, meni sa naziv cez websocket
-    previewText () {
-      const typer = this.activePreviewTyper
-      if (!typer) return ''
-      const entry = this.typingList.find(t => t.channel === typer.channel && t.user === typer.user)
-      return entry ? entry.text : '(správa bola odoslaná alebo zmazaná)'
     },
     membersCountText () {
       return `${this.currentMembers.length} ${this.currentMembers.length === 1 ? 'člen' : (this.currentMembers.length < 5 ? 'členovia' : 'členov')}`
@@ -602,27 +562,6 @@ export default {
 
 .typer-link:hover {
   color: #f59e0b;
-}
-
-.live-preview-box {
-  background: #161920;
-  border: 1px solid rgba(251, 191, 36, 0.2);
-  min-height: 80px;
-  font-family: monospace;
-  font-size: 14px;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.blinking-cursor {
-  animation: blink 1s step-start infinite;
-  color: #fbbf24;
-  font-weight: bold;
-}
-
-@keyframes blink {
-  50% { opacity: 0; }
 }
 
 .input-field :deep(.q-field__control) {
