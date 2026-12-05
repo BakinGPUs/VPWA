@@ -236,39 +236,7 @@
     </q-footer>
 
     <!--novy kanal dialog-->
-    <q-dialog v-model="showCreateDialog">
-      <q-card class="bg-grey-9 text-white" style="min-width: 320px; border-radius: 16px; border: 1px solid rgba(251, 191, 36, 0.22)">
-        <q-card-section>
-          <div class="text-h6">Nový kanál</div>
-          <div class="text-caption text-grey-4">Vytvorenie kanála cez používateľské rozhranie</div>
-        </q-card-section>
-
-        <q-card-section class="q-pt-none">
-          <q-input
-            v-model="newChannelName"
-            label="Názov kanála"
-            dark
-            outlined
-            dense
-            color="amber-7"
-            autofocus
-            class="q-mb-md"
-            @keyup.enter="handleCreateChannel"
-          />
-          <q-toggle
-            v-model="newChannelIsPrivate"
-            label="Súkromný kanál (private)"
-            color="amber-7"
-            dark
-          />
-        </q-card-section>
-
-        <q-card-actions align="right" class="q-pa-md">
-          <q-btn flat label="Zrušiť" color="grey-4" no-caps v-close-popup />
-          <q-btn unelevated class="btn-yap" label="Vytvoriť" no-caps @click="handleCreateChannel" />
-        </q-card-actions>
-      </q-card>
-    </q-dialog>
+    <create-channel-dialog v-model="showCreateDialog" />
 
     <!--nahlad rozpisanej spravy-->
     <q-dialog v-model="showTypingDialog">
@@ -310,17 +278,16 @@ import { mapActions, mapState, mapWritableState } from 'pinia'
 import { useAuthStore } from 'src/stores/auth'
 import { useChannelsStore } from 'src/stores/channels'
 import MembersDrawer from 'components/MembersDrawer.vue'
+import CreateChannelDialog from 'components/CreateChannelDialog.vue'
 
 export default {
-  components: { MembersDrawer },
+  components: { MembersDrawer, CreateChannelDialog },
   data () {
     return {
       leftDrawerOpen: false,
       rightDrawerOpen: false,
       text: '',
       showCreateDialog: false,
-      newChannelName: '',
-      newChannelIsPrivate: false,
       showTypingDialog: false,
       activePreviewTyper: null,
       notificationPermissionNeeded: false
@@ -390,7 +357,6 @@ export default {
       'sendMessage',
       'leaveChannel',
       'deleteChannel',
-      'createChannel',
       'executeCommand',
       'loadMembers',
       'sendTyping',
@@ -499,18 +465,6 @@ export default {
         return
       }
       this.text = ''
-    },
-
-    async handleCreateChannel () {
-      const err = await this.createChannel(this.newChannelName, this.newChannelIsPrivate)
-      if (err) {
-        this.$q.notify({ message: err, color: 'negative', icon: 'error' })
-        return
-      }
-      this.$q.notify({ message: `Kanál #${this.newChannelName} bol vytvorený.`, color: 'positive', icon: 'check_circle' })
-      this.newChannelName = ''
-      this.newChannelIsPrivate = false
-      this.showCreateDialog = false
     },
 
     confirmLeave () {
@@ -674,12 +628,5 @@ export default {
 .input-field :deep(.q-field__control) {
   border-radius: 12px;
   background-color: #161920;
-}
-
-.btn-yap {
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
-  color: #12151b !important;
-  font-weight: 800;
-  border-radius: 12px;
 }
 </style>
