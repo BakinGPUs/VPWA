@@ -287,7 +287,7 @@ export default {
       immediate: true,
       handler (newChannel, oldChannel) {
         this.stopTyping(oldChannel)
-        if (this.currentChannel) this.loadMembers(this.currentChannel)
+        if (this.currentChannel && !this.isInvited(this.currentChannel)) this.loadMembers(this.currentChannel)
       }
     },
     //co pisem, vidia ostatni v kanali

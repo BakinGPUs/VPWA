@@ -141,7 +141,8 @@ export default {
 
     async fetchMessages () {
       const channelId = this.currentChannel
-      if (!channelId) return
+      //pozvany este nema pristup k spravam (server by vratil 403)
+      if (!channelId || this.isInvited(channelId)) return
       this.loading = true
       const result = await this.loadMessages(channelId, this.page)
       this.loading = false
