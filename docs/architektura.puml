@@ -1,0 +1,36 @@
+@startuml
+skinparam linetype ortho
+skinparam componentStyle rectangle
+
+package "yap-client (Quasar PWA)" {
+  [Pages a komponenty] as ui
+  [Pinia stores] as stores
+  [Boot subory] as boot
+  [api.js] as api
+  [socket.js] as wsc
+}
+
+package "yap-server (AdonisJS)" {
+  [Routes] as routes
+  [Controllers] as ctrl
+  [VineJS Validators] as val
+  [Repositories] as repo
+  [Modely (Lucid)] as models
+  [@rlanz/socket\nusers/:id] as wss
+}
+
+database "SQLite" as db
+
+ui --> stores
+boot --> stores
+stores --> api
+stores --> wsc
+api --> routes : REST
+wsc <--> wss : WebSocket
+routes --> ctrl
+ctrl --> val
+ctrl --> repo
+ctrl --> wss
+repo --> models
+models --> db
+@enduml
