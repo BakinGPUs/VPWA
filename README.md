@@ -51,22 +51,22 @@ Klient očakáva server na `http://localhost:3333` (možno prepísať premennou 
 
 Heslo pre všetky účty zo seedera (`yap-server/database/seeders/main_seeder.ts`) je **`heslo123`**. Prihlásiť sa dá emailom aj nickom:
 
-`jozko@stuba.sk` / nick `jozko`
-`ed@stuba.sk` / nick `peterbondra`
-`lucia@stuba.sk` / nick `lucia` (predvolene DND)
-`marek@stuba.sk` / nick `ludovahudbastanabalaza`
-`peto@stuba.sk` / nick `peto` (predvolene offline, má ban v `#linux`)
-`trollko@stuba.sk` / nick `trollko` (má 2/3 hlasov na kick v `#vseobecne`)
+`jozko@stuba.sk` / nick `jozko`<br>
+`ed@stuba.sk` / nick `peterbondra`<br>
+`lucia@stuba.sk` / nick `lucia` (predvolene DND)<br>
+`marek@stuba.sk` / nick `ludovahudbastanabalaza`<br>
+`peto@stuba.sk` / nick `peto` (predvolene offline, má ban v `#linux`)<br>
+`trollko@stuba.sk` / nick `trollko` (má 2/3 hlasov na kick v `#vseobecne`)<br>
 
 ## Podporované príkazy v príkazovom riadku
 
-`/join channelName [private]` – pripojenie do existujúceho verejného kanála alebo vytvorenie nového (verejný/súkromný)
-`/invite nickName` – pozvanie používateľa do kanála (v súkromnom kanáli iba správca; správca vie týmto príkazom aj zrušiť ban)
-`/revoke nickName` – odobratie používateľa zo súkromného kanála (iba správca)
-`/kick nickName` – vyhodenie z verejného kanála (správca udelí trvalý ban ihneď, bežní členovia hlasujú: 3 unikátne hlasy = trvalý ban)
-`/list` – zoznam členov aktuálneho kanála (zobrazí sa aj v bočnom paneli)
-`/cancel` – zrušenie členstva v kanáli (ak odíde správca, kanál zaniká)
-`/quit` – zrušenie kanála správcom
+`/join channelName [private]` – pripojenie do existujúceho verejného kanála alebo vytvorenie nového (verejný/súkromný)<br>
+`/invite nickName` – pozvanie používateľa do kanála (v súkromnom kanáli iba správca; správca vie týmto príkazom aj zrušiť ban)<br>
+`/revoke nickName` – odobratie používateľa zo súkromného kanála (iba správca)<br>
+`/kick nickName` – vyhodenie z verejného kanála (správca udelí trvalý ban ihneď, bežní členovia hlasujú: 3 unikátne hlasy = trvalý ban)<br>
+`/list` – zoznam členov aktuálneho kanála (zobrazí sa aj v bočnom paneli)<br>
+`/cancel` – zrušenie členstva v kanáli (ak odíde správca, kanál zaniká)<br>
+`/quit` – zrušenie kanála správcom<br>
 
 ## Funkcionality
 
