@@ -70,10 +70,10 @@ Heslo pre všetky účty zo seedera (`yap-server/database/seeders/main_seeder.ts
 
 ## Funkcionality
 
-**Autentifikácia**: Registrácia, prihlásenie (email alebo nick) a odhlásenie pomocou prístupových tokenov (`Authorization: Bearer <token>`), obnovenie relácie po refreshi stránky.
-**Kanály a pozvánky**: Verejné a súkromné kanály, zvýraznené pozvánky navrchu zoznamu (prijatie/odmietnutie), automatický zánik kanálov neaktívnych viac ako 30 dní.
-**Používateľské stavy**: `Online`, `DND` (nerušiť – bez notifikácií), `Offline` (správy a písanie sa nedoručujú; po prepnutí do online sa kanály a správy automaticky aktualizujú). Pri zatvorení poslednej karty prehliadača sa používateľ po 3 sekundách prepne do `offline`.
-**Notifikácie**: Vystavujú sa iba keď aplikácia nie je v stave visible (`$q.appVisible`), používateľ je `online` a má povolené notifikácie v prehliadači; voliteľne iba pre správy s `@nick`.
-**História a zmienky**: Reverzný infinite scroll po 20 správach a vizuálne zvýraznenie správ adresovaných používateľovi (`@nickname`).
-**Písanie v reálnom čase**: Stavová lišta zobrazuje, kto aktuálne píše správu v kanáli; po kliknutí na nick sa otvorí živý náhľad rozpísaného textu cez WebSocket.
-**PWA**: Manifest a service worker (Workbox `generateSW`) s podporou inštalácie aplikácie.
+**Autentifikácia**: Registrácia, prihlásenie (email alebo nick) a odhlásenie pomocou prístupových tokenov (`Authorization: Bearer <token>`), obnovenie relácie po refreshi stránky.<br>
+**Kanály a pozvánky**: Verejné a súkromné kanály, zvýraznené pozvánky navrchu zoznamu (prijatie/odmietnutie), automatický zánik kanálov neaktívnych viac ako 30 dní.<br>
+**Používateľské stavy**: `Online`, `DND` (nerušiť – bez notifikácií), `Offline` (správy a písanie sa nedoručujú; po prepnutí do online sa kanály a správy automaticky aktualizujú). Pri zatvorení poslednej karty prehliadača sa používateľ po 3 sekundách prepne do `offline`.<br>
+**Notifikácie**: Vystavujú sa iba keď aplikácia nie je v stave visible (`$q.appVisible`), používateľ je `online` a má povolené notifikácie v prehliadači; voliteľne iba pre správy s `@nick`.<br>
+**História a zmienky**: Reverzný infinite scroll po 20 správach a vizuálne zvýraznenie správ adresovaných používateľovi (`@nickname`).<br>
+**Písanie v reálnom čase**: Stavová lišta zobrazuje, kto aktuálne píše správu v kanáli; po kliknutí na nick sa otvorí živý náhľad rozpísaného textu cez WebSocket.<br>
+**PWA**: Manifest a service worker (Workbox `generateSW`) s podporou inštalácie aplikácie.<br>
